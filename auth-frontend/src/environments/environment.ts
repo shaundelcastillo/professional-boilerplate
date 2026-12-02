@@ -1,5 +1,5 @@
 export const environment = {
-   production: false,
-   apiUrl: 'http://localhost:3002/api',
-   frontendUrl: 'http://localhost:4200',
+  production: true,
+  apiUrl: 'https://professional-boilerplate.onrender.com/api',
+  frontendUrl: 'https://your-app.vercel.app', // update once your live frontend URL is ready
 };
