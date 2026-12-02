@@ -10,11 +10,12 @@ export const AppDataSource = new DataSource({
     username: config.db.username,
     password: config.db.password,
     database: config.db.database,
+    ssl: config.db.ssl ? { rejectUnauthorized: false } : undefined,
     entities: [User],
     synchronize: false,
     migrations: [path.join(__dirname, '../migrations/*.{ts,js}')],
     logging: config.isDev ? ['error', 'warn'] : ['error'],
     extra: {
-        connectionLimit: 10,
+        connectionLimit: config.isProd ? 20 : 10,
     },
 });
