@@ -13,7 +13,8 @@ import { requestLoggingMiddleware } from './middleware/requestLogger';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { userRoutes } from './routes/userRoutes';
 import { healthRoutes } from './routes/healthRoutes';
-import { authRoutes } from './routes/authRoutes'; // 👈 Added auth routes
+import { authRoutes } from './routes/authRoutes';
+import { taskRoutes } from './routes/taskRoutes';
 
 const app = express();
 
@@ -28,8 +29,9 @@ app.use('/api/', apiLimiter);
 
 // Register routes
 app.use('/health', healthRoutes);
-app.use('/api/auth', authRoutes);     // 👈 Added auth route registration
+app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/tasks', taskRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
