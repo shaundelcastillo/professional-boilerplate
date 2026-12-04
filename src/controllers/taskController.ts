@@ -6,16 +6,21 @@ import { sendCreated, sendSuccess } from '../utils/response';
 export class TaskController {
     static async getAll(req: Request, res: Response) {
         const userId = req.user!.userId;
+        const isAdmin = req.user!.role === 'admin';
         const status = req.query.status as TaskStatus | undefined;
-        const tasks = await TaskService.getAllByUser(userId, status);
+
+        const tasks = isAdmin
+            ? await TaskService.getAllForAdmin(status)
+            : await TaskService.getAllByUser(userId, status);
 
         return sendSuccess(res, tasks, 'Tasks retrieved successfully');
     }
 
     static async getById(req: Request, res: Response) {
         const userId = req.user!.userId;
+        const isAdmin = req.user!.role === 'admin';
         const taskId = Number(req.params.id);
-        const task = await TaskService.getByIdForUser(userId, taskId);
+        const task = await TaskService.getByIdForUser(userId, taskId, isAdmin);
 
         return sendSuccess(res, task, 'Task retrieved successfully');
     }
@@ -29,16 +34,18 @@ export class TaskController {
 
     static async update(req: Request, res: Response) {
         const userId = req.user!.userId;
+        const isAdmin = req.user!.role === 'admin';
         const taskId = Number(req.params.id);
-        const updated = await TaskService.update(userId, taskId, req.body);
+        const updated = await TaskService.update(userId, taskId, req.body, isAdmin);
 
         return sendSuccess(res, updated, 'Task updated successfully');
     }
 
     static async delete(req: Request, res: Response) {
         const userId = req.user!.userId;
+        const isAdmin = req.user!.role === 'admin';
         const taskId = Number(req.params.id);
-        await TaskService.remove(userId, taskId);
+        await TaskService.remove(userId, taskId, isAdmin);
 
         return sendSuccess(res, null, 'Task deleted successfully');
     }

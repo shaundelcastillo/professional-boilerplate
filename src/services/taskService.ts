@@ -22,10 +22,24 @@ export class TaskService {
         });
     }
 
-    static async getByIdForUser(userId: number, taskId: number) {
+    static async getAllForAdmin(statusFilter?: TaskStatus) {
+        const repo = this.getRepository();
+        const where: { status?: TaskStatus } = {};
+
+        if (statusFilter) {
+            where.status = statusFilter;
+        }
+
+        return repo.find({
+            where,
+            order: { createdAt: 'DESC', id: 'DESC' },
+        });
+    }
+
+    static async getByIdForUser(userId: number, taskId: number, isAdmin = false) {
         const repo = this.getRepository();
         const task = await repo.findOne({
-            where: { id: taskId, userId },
+            where: isAdmin ? { id: taskId } : { id: taskId, userId },
         });
 
         if (!task) {
@@ -48,10 +62,15 @@ export class TaskService {
         return repo.save(task);
     }
 
-    static async update(userId: number, taskId: number, payload: UpdateTaskDto) {
+    static async update(
+        userId: number,
+        taskId: number,
+        payload: UpdateTaskDto,
+        isAdmin = false
+    ) {
         const repo = this.getRepository();
         const task = await repo.findOne({
-            where: { id: taskId, userId },
+            where: isAdmin ? { id: taskId } : { id: taskId, userId },
         });
 
         if (!task) {
@@ -74,10 +93,10 @@ export class TaskService {
         return repo.save(task);
     }
 
-    static async remove(userId: number, taskId: number) {
+    static async remove(userId: number, taskId: number, isAdmin = false) {
         const repo = this.getRepository();
         const task = await repo.findOne({
-            where: { id: taskId, userId },
+            where: isAdmin ? { id: taskId } : { id: taskId, userId },
         });
 
         if (!task) {

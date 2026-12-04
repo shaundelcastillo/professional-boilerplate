@@ -1,42 +1,45 @@
 import { Router } from 'express';
 import { UserController } from '../controllers/userController';
 import { validate } from '../middleware/validate';
-import { 
-    createUserSchema, 
-    updateUserSchema, 
+import {
+    createUserSchema,
+    updateUserSchema,
     idParamSchema,
-    paginationQuerySchema 
+    paginationQuerySchema,
 } from '../dto/user.dto';
 import { asyncHandler } from '../utils/asyncHandler';
-import { authMiddleware } from '../middleware/auth'; // Import authentication middleware
+import { authMiddleware, adminOnly } from '../middleware/auth';
 
 export const userRoutes = Router();
 
-// 🔓 Public route 
+// Public route
 userRoutes.post(
     '/',
     validate(createUserSchema),
     asyncHandler(UserController.create)
 );
 
-// 🔒 Protected routes (require a valid JWT token)
+// Admin-only management routes
 userRoutes.get(
     '/',
-    authMiddleware, // Add auth middleware here
+    authMiddleware,
+    adminOnly,
     validate(paginationQuerySchema, 'query'),
     asyncHandler(UserController.getAll)
 );
 
 userRoutes.get(
     '/:id',
-    authMiddleware, // Add here
+    authMiddleware,
+    adminOnly,
     validate(idParamSchema, 'params'),
     asyncHandler(UserController.getById)
 );
 
 userRoutes.put(
     '/:id',
-    authMiddleware, // Add here
+    authMiddleware,
+    adminOnly,
     validate(idParamSchema, 'params'),
     validate(updateUserSchema),
     asyncHandler(UserController.update)
@@ -44,7 +47,8 @@ userRoutes.put(
 
 userRoutes.delete(
     '/:id',
-    authMiddleware, // Add here
+    authMiddleware,
+    adminOnly,
     validate(idParamSchema, 'params'),
     asyncHandler(UserController.delete)
 );

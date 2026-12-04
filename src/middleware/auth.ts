@@ -1,71 +1,49 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthService } from '../services/authService';
-import { UnauthorizedError } from '../utils/errors';
+import { UnauthorizedError, ForbiddenError } from '../utils/errors';
+import { UserRole } from '../entities/User';
 import { createLogger } from '../utils/logger';
-
 
 const logger = createLogger('AuthMiddleware');
 
-
-// Extend Express Request type to include user
 declare global {
    namespace Express {
        interface Request {
            user?: {
                userId: number;
                email: string;
+               role: UserRole;
            };
        }
    }
 }
 
-
-/**
-* Authentication middleware
-* Extracts and validates JWT token from Authorization header
-*/
 export const authMiddleware = async (
    req: Request,
    res: Response,
    next: NextFunction
 ) => {
    try {
-       // 1. Extract token from Authorization header
        const authHeader = req.headers.authorization;
-
 
        if (!authHeader) {
            throw new UnauthorizedError('No token provided');
        }
 
-
-       // 2. Check format: "Bearer <token>"
        if (!authHeader.startsWith('Bearer ')) {
            throw new UnauthorizedError('Invalid token format. Use: Bearer <token>');
        }
 
-
-       // 3. Extract token
        const token = authHeader.split(' ')[1];
-
 
        if (!token) {
            throw new UnauthorizedError('No token provided');
        }
 
-
-       // 4. Verify token
        const decoded = await AuthService.verifyToken(token);
-
-
-       // 5. Attach user data to request
        req.user = decoded;
 
-
-       logger.debug('Token validated', { userId: decoded.userId });
-
-
-       // 6. Continue to next middleware/route
+       logger.debug('Token validated', { userId: decoded.userId, role: decoded.role });
        next();
    } catch (error) {
        if (error instanceof UnauthorizedError) {
@@ -79,4 +57,25 @@ export const authMiddleware = async (
            next(new UnauthorizedError('Authentication failed'));
        }
    }
+};
+
+export const adminOnly = (
+   req: Request,
+   _res: Response,
+   next: NextFunction
+) => {
+   if (!req.user) {
+       return next(new UnauthorizedError('Authentication required'));
+   }
+
+   if (req.user.role !== 'admin') {
+       logger.warn('Forbidden admin access attempt', {
+           userId: req.user.userId,
+           role: req.user.role,
+           path: req.path,
+       });
+       return next(new ForbiddenError('Admin access required'));
+   }
+
+   next();
 };
