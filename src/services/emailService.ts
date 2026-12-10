@@ -123,48 +123,47 @@ export class EmailService {
     }
 
     /**
-     * Generic email sender via SendGrid HTTP API
+     * Generic email sender via Brevo HTTP Transactional Email API
      */
     private static async sendEmail(options: {
         to: string;
         subject: string;
         html: string;
     }) {
-        const apiKey = process.env.SENDGRID_API_KEY || config.email.pass;
+        const apiKey = process.env.BREVO_API_KEY;
+        const senderEmail = process.env.EMAIL_FROM || config.email.from || 'shaunzohan@gmail.com';
+        const senderName = process.env.EMAIL_FROM_NAME || 'Benedicto College';
+
+        if (!apiKey) {
+            logger.error('BREVO_API_KEY is missing');
+            throw new InternalError('Email service is not configured');
+        }
 
         try {
-            const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
+            const response = await fetch('https://api.brevo.com/v3/smtp/email', {
                 method: 'POST',
                 headers: {
-                    Authorization: `Bearer ${apiKey}`,
-                    'Content-Type': 'application/json',
+                    accept: 'application/json',
+                    'api-key': apiKey,
+                    'content-type': 'application/json',
                 },
                 body: JSON.stringify({
-                    personalizations: [
-                        {
-                            to: [{ email: options.to }],
-                        },
-                    ],
-                    from: {
-                        email: config.email.from,
-                        name: 'Your App',
+                    sender: {
+                        name: senderName,
+                        email: senderEmail,
                     },
+                    to: [{ email: options.to }],
                     subject: options.subject,
-                    content: [
-                        {
-                            type: 'text/html',
-                            value: options.html,
-                        },
-                    ],
+                    htmlContent: options.html,
                 }),
             });
 
             if (!response.ok) {
                 const errorText = await response.text();
-                throw new Error(`SendGrid API error (${response.status}): ${errorText}`);
+                throw new Error(`Brevo API error (${response.status}): ${errorText}`);
             }
 
-            logger.info('Email sent successfully via SendGrid API', {
+            logger.info('Email sent successfully via Brevo API', {
                 to: options.to,
                 subject: options.subject,
             });
