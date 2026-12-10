@@ -20,12 +20,14 @@ const envSchema = Joi.object({
    JWT_SECRET: Joi.string().min(32).required(),
    JWT_EXPIRES_IN: Joi.string().default('24h'),
 
-   // Email configuration
-   SMTP_HOST: Joi.string().required(),
-   SMTP_PORT: Joi.number().default(587),
-   SMTP_USER: Joi.string().required(),
-   SMTP_PASS: Joi.string().required(),
+   // Email configuration (Brevo HTTPS API + optional legacy SMTP fields)
+   BREVO_API_KEY: Joi.string().optional().allow(''),
    EMAIL_FROM: Joi.string().email().required(),
+   EMAIL_FROM_NAME: Joi.string().default('Benedicto College'),
+   SMTP_HOST: Joi.string().optional().allow(''),
+   SMTP_PORT: Joi.number().optional(),
+   SMTP_USER: Joi.string().optional().allow(''),
+   SMTP_PASS: Joi.string().optional().allow(''),
 }).unknown();
 
 const { value: env, error } = envSchema.prefs({
@@ -60,10 +62,12 @@ export const config = {
 
    // Email config
    email: {
+       brevoApiKey: env.BREVO_API_KEY,
        host: env.SMTP_HOST,
        port: env.SMTP_PORT,
        user: env.SMTP_USER,
        pass: env.SMTP_PASS,
        from: env.EMAIL_FROM,
+       fromName: env.EMAIL_FROM_NAME,
    },
 };
