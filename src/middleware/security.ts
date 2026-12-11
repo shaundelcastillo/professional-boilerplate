@@ -2,7 +2,6 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { config } from '../config/env';
 
-// Use require to avoid default import interop mismatches with helmet
 const helmet = require('helmet');
 
 const allowedOrigins = Array.from(

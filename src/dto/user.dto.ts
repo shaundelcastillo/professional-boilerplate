@@ -1,5 +1,9 @@
 import Joi from 'joi';
 
+const genderSchema = Joi.string()
+    .valid('male', 'female', 'other', 'prefer_not_to_say')
+    .allow(null);
+
 export const createUserSchema = Joi.object({
     name: Joi.string()
         .min(2)
@@ -31,12 +35,14 @@ export const createUserSchema = Joi.object({
     isActive: Joi.boolean().optional(),
     isVerified: Joi.boolean().optional(),
     age: Joi.number().integer().min(13).max(120).allow(null).optional(),
+    gender: genderSchema.optional(),
 });
 
 export const updateUserSchema = Joi.object({
     name: Joi.string().min(2).max(100),
     email: Joi.string().email({ tlds: { allow: false } }),
     age: Joi.number().integer().min(13).max(120).allow(null),
+    gender: genderSchema,
     role: Joi.string().valid('user', 'admin'),
     isActive: Joi.boolean(),
 }).min(1);

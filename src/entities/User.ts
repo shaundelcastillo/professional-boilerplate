@@ -8,6 +8,7 @@ import {
 } from 'typeorm';
 
 export type UserRole = 'user' | 'admin';
+export type UserGender = 'male' | 'female' | 'other' | 'prefer_not_to_say';
 
 @Entity('users')
 @Index(['email'], { unique: true })
@@ -52,6 +53,9 @@ export class User {
    // === EXISTING FIELDS ===
    @Column({ type: 'int', nullable: true })
    age: number;
+
+   @Column({ type: 'varchar', length: 30, nullable: true })
+   gender: UserGender | null;
 
    @CreateDateColumn()
    createdAt: Date;

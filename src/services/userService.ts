@@ -1,5 +1,5 @@
 import { AppDataSource } from '../config/data-source';
-import { User, UserRole } from '../entities/User';
+import { User, UserRole, UserGender } from '../entities/User';
 import { NotFoundError, ConflictError } from '../utils/errors';
 import bcrypt from 'bcrypt';
 import { createLogger } from '../utils/logger';
@@ -22,6 +22,7 @@ interface CreateUserInput {
     isActive?: boolean;
     isVerified?: boolean;
     age?: number;
+    gender?: UserGender | null;
 }
 
 export class UserService {
@@ -30,7 +31,7 @@ export class UserService {
         const skip = (page - 1) * limit;
 
         return userRepository.findAndCount({
-            select: ['id', 'name', 'email', 'role', 'isActive', 'isVerified', 'age', 'createdAt', 'updatedAt'],
+            select: ['id', 'name', 'email', 'role', 'isActive', 'isVerified', 'age', 'gender', 'createdAt', 'updatedAt'],
             order: { [sort]: order },
             skip,
             take: limit,
@@ -40,7 +41,7 @@ export class UserService {
     static async findById(id: number): Promise<User> {
         const user = await userRepository.findOne({
             where: { id },
-            select: ['id', 'name', 'email', 'role', 'isActive', 'isVerified', 'age', 'createdAt', 'updatedAt'],
+            select: ['id', 'name', 'email', 'role', 'isActive', 'isVerified', 'age', 'gender', 'createdAt', 'updatedAt'],
         });
 
         if (!user) {
@@ -71,6 +72,7 @@ export class UserService {
             isActive: data.isActive ?? true,
             isVerified: data.isVerified ?? true,
             ...(data.age !== undefined ? { age: data.age } : {}),
+            ...(data.gender !== undefined ? { gender: data.gender } : {}),
         });
 
         const savedUser = await userRepository.save(user);
