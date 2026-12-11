@@ -1,5 +1,5 @@
 import { AppDataSource } from '../config/data-source';
-import { User } from '../entities/User';
+import { User, UserRole } from '../entities/User';
 import { NotFoundError, ConflictError } from '../utils/errors';
 import bcrypt from 'bcrypt';
 import { createLogger } from '../utils/logger';
@@ -12,6 +12,16 @@ interface FindAllOptions {
     limit: number;
     sort: string;
     order: 'ASC' | 'DESC';
+}
+
+interface CreateUserInput {
+    name: string;
+    email: string;
+    password: string;
+    role?: UserRole;
+    isActive?: boolean;
+    isVerified?: boolean;
+    age?: number;
 }
 
 export class UserService {
@@ -40,14 +50,11 @@ export class UserService {
         return user;
     }
 
-    static async create(data: {
-        name: string;
-        email: string;
-        password: string;
-        age?: number;
-    }): Promise<User> {
+    static async create(data: CreateUserInput): Promise<User> {
+        const normalizedEmail = data.email.trim().toLowerCase();
+
         const existing = await userRepository.findOne({
-            where: { email: data.email },
+            where: { email: normalizedEmail },
         });
 
         if (existing) {
@@ -57,9 +64,13 @@ export class UserService {
         const hashedPassword = await bcrypt.hash(data.password, 10);
 
         const user = userRepository.create({
-            ...data,
-            role: 'user',
+            name: data.name.trim(),
+            email: normalizedEmail,
             password: hashedPassword,
+            role: data.role ?? 'user',
+            isActive: data.isActive ?? true,
+            isVerified: data.isVerified ?? true,
+            ...(data.age !== undefined ? { age: data.age } : {}),
         });
 
         const savedUser = await userRepository.save(user);

@@ -32,34 +32,35 @@ interface AuthResponse {
 
 export class AuthService {
     static async login(input: LoginInput): Promise<AuthResponse> {
-        const { email, password } = input;
+        const normalizedEmail = input.email.trim().toLowerCase();
+        const { password } = input;
 
         const user = await userRepository.findOne({
-            where: { email },
+            where: { email: normalizedEmail },
             select: ['id', 'email', 'name', 'role', 'password', 'isActive', 'isVerified'],
         });
 
         if (!user) {
-            logger.warn('Login attempt with non-existent email', { email });
+            logger.warn('Login attempt with non-existent email', { email: normalizedEmail });
             throw new UnauthorizedError('Invalid email or password');
         }
 
         if (!user.isVerified) {
-            logger.warn('Login attempt for unverified account', { email });
+            logger.warn('Login attempt for unverified account', { email: normalizedEmail });
             throw new UnauthorizedError(
                 'Please verify your email address before logging in. Check your inbox for the verification link.'
             );
         }
 
         if (!user.isActive) {
-            logger.warn('Login attempt for inactive account', { email });
+            logger.warn('Login attempt for inactive account', { email: normalizedEmail });
             throw new UnauthorizedError('Account is deactivated');
         }
 
         const isPasswordValid = await bcrypt.compare(password, user.password);
 
         if (!isPasswordValid) {
-            logger.warn('Login attempt with wrong password', { email });
+            logger.warn('Login attempt with wrong password', { email: normalizedEmail });
             throw new UnauthorizedError('Invalid email or password');
         }
 
@@ -73,7 +74,7 @@ export class AuthService {
             expiresIn: config.jwt.expiresIn,
         });
 
-        logger.info('User logged in successfully', { userId: user.id, email, role: user.role });
+        logger.info('User logged in successfully', { userId: user.id, email: user.email, role: user.role });
 
         return {
             token,

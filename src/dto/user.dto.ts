@@ -27,7 +27,10 @@ export const createUserSchema = Joi.object({
             'string.pattern.base': 'Password must contain at least one letter and one number',
             'any.required': 'Password is required',
         }),
-    age: Joi.number().integer().min(13).max(120).optional(),
+    role: Joi.string().valid('user', 'admin').optional(),
+    isActive: Joi.boolean().optional(),
+    isVerified: Joi.boolean().optional(),
+    age: Joi.number().integer().min(13).max(120).allow(null).optional(),
 });
 
 export const updateUserSchema = Joi.object({
