@@ -1,13 +1,22 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import { AppDataSource } from '../config/data-source';
-import { User, UserRole } from '../entities/User';
-import { UnauthorizedError } from '../utils/errors';
+import { User, UserRole, UserGender } from '../entities/User';
+import { UnauthorizedError, ConflictError } from '../utils/errors';
 import { config } from '../config/env';
 import { createLogger } from '../utils/logger';
 
 const logger = createLogger('AuthService');
 const userRepository = AppDataSource.getRepository(User);
+
+interface RegisterInput {
+    name: string;
+    email: string;
+    password: string;
+    age?: number | null;
+    gender?: UserGender | null;
+}
 
 interface LoginInput {
     email: string;
@@ -31,6 +40,42 @@ interface AuthResponse {
 }
 
 export class AuthService {
+    static async register(input: RegisterInput): Promise<{ message: string; userId: number }> {
+        const normalizedEmail = input.email.trim().toLowerCase();
+
+        const existing = await userRepository.findOne({
+            where: { email: normalizedEmail },
+        });
+
+        if (existing) {
+            throw new ConflictError('A user with this email already exists');
+        }
+
+        const hashedPassword = await bcrypt.hash(input.password, 10);
+        const verificationToken = crypto.randomBytes(32).toString('hex');
+        const verificationTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+        const user = userRepository.create({
+            name: input.name.trim(),
+            email: normalizedEmail,
+            password: hashedPassword,
+            role: 'user',
+            isActive: true,
+            isVerified: false,
+            verificationToken,
+            verificationTokenExpiry,
+            ...(input.age !== undefined ? { age: input.age } : {}),
+            ...(input.gender !== undefined ? { gender: input.gender } : {}),
+        });
+
+        const savedUser = await userRepository.save(user);
+
+        return {
+            message: 'Registration successful. Please verify your email address.',
+            userId: savedUser.id,
+        };
+    }
+
     static async login(input: LoginInput): Promise<AuthResponse> {
         const normalizedEmail = input.email.trim().toLowerCase();
         const { password } = input;
